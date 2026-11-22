@@ -60,6 +60,19 @@ This project is built with:
 - shadcn-ui
 - Tailwind CSS
 
+## Supabase keep-alive
+
+The GitHub Actions workflow at `.github/workflows/keep-alive.yml` makes a read-only request to `schools`, a table with public SELECT access, every three calendar days. It uses the publishable key and does not require a service-role key or a schema change.
+
+To enable it:
+
+1. In the GitHub repository, open **Settings > Secrets and variables > Actions**.
+2. Add a repository secret named `SUPABASE_PUBLISHABLE_KEY` using the project's publishable/anon key.
+3. Ensure the workflow is on the repository's default branch. Scheduled workflows run from that branch.
+4. To test immediately, open **Actions > Supabase keep-alive > Run workflow**. Open the run and confirm the ping step reports HTTP 200.
+
+The schedule is UTC and uses day-of-month cron syntax, so the interval can be shorter around month boundaries. GitHub Actions scheduling can also be delayed, so it is not a hard real-time guarantee.
+
 ## How can I deploy this project?
 
 Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
