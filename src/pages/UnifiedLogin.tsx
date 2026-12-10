@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
-import { GraduationCap, LogIn, Key, Shield, Building2 } from 'lucide-react';
+import { Building2, Check, Key, LockKeyhole, Shield, UserRound } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { School } from '@/types/school';
 
@@ -168,108 +168,129 @@ export default function UnifiedLogin() {
   };
 
   return (
-    <div className="min-h-screen relative flex items-center justify-center p-4 overflow-hidden gradient-mesh">
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="blob h-80 w-80 bg-primary/40" style={{ top: '-4rem', left: '-4rem' }} />
-        <div className="blob h-80 w-80 bg-secondary/40" style={{ bottom: '-5rem', right: '-4rem', animationDelay: '4s' }} />
-        <div className="blob h-64 w-64 bg-accent/30" style={{ top: '35%', right: '25%', animationDelay: '8s' }} />
-      </div>
-
-      <motion.div
-        className="relative w-full max-w-md"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-      >
-        <div className="text-center mb-8">
-          <div className="inline-flex h-16 w-16 items-center justify-center rounded-2xl gradient-primary shadow-glow mb-4">
-            <GraduationCap className="h-8 w-8 text-primary-foreground" />
+    <main className="flex min-h-screen items-center justify-center overflow-hidden bg-[#f3f5f4] px-5 py-10">
+      <div aria-hidden className="pointer-events-none fixed inset-0 bg-[radial-gradient(#dfe8e4_0.7px,transparent_0.7px)] [background-size:22px_22px] opacity-40" />
+      <div className="relative w-full max-w-[340px]">
+        <motion.div
+          className="w-full"
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4 }}
+        >
+          <div className="relative z-10 mx-auto -mb-7 h-[158px] w-[220px]">
+            <svg viewBox="0 0 240 180" className="h-full w-full" role="img" aria-label="Student with glasses holding a login panel">
+              <ellipse cx="120" cy="166" rx="53" ry="5" fill="#dfe6e2" />
+              <path d="M91 96h58l25 47-24 13H90l-24-13z" fill="#5b9e91" />
+              <path d="m96 107-24 27m72-27 24 27" fill="none" stroke="#e7ae85" strokeWidth="11" strokeLinecap="round" />
+              <path d="M68 131c-6 1-9 5-8 10 1 5 6 8 11 6l7-4-3-11zM172 131c6 1 9 5 8 10-1 5-6 8-11 6l-7-4 3-11z" fill="#e7ae85" />
+              <path d="M105 88h30v24h-30z" fill="#df9e76" />
+              <path d="M83 49c0-28 15-42 38-42 27 0 42 17 42 42v25H83z" fill="#25252b" />
+              <path d="M87 49c2-20 13-31 34-31 20 0 31 12 33 31l-5 30c-3 20-14 32-29 32-17 0-28-14-31-34z" fill="#e9b28a" />
+              <path d="M80 51c2-27 17-44 42-44 26 0 44 17 43 43-12-2-26-8-37-17-10 10-27 16-48 18z" fill="#25252b" />
+              <path d="M84 42c17-8 29-19 35-31m-24 33c14-8 25-18 33-30" fill="none" stroke="#414047" strokeWidth="2" strokeLinecap="round" />
+              <path d="M77 54h9m65 0h9" stroke="#25252b" strokeWidth="5" strokeLinecap="round" />
+              <rect x="83" y="49" width="31" height="25" rx="9" fill="#d8e5e0" fillOpacity=".45" stroke="#25252b" strokeWidth="5" />
+              <rect x="126" y="49" width="31" height="25" rx="9" fill="#d8e5e0" fillOpacity=".45" stroke="#25252b" strokeWidth="5" />
+              <path d="M114 57h12m-39 1 4 2m62-2-4 2" stroke="#25252b" strokeWidth="4" strokeLinecap="round" />
+              <circle cx="99" cy="62" r="2" fill="#25252b" />
+              <circle cx="141" cy="62" r="2" fill="#25252b" />
+              <path d="M112 83q8 6 16 0" fill="none" stroke="#9e554d" strokeWidth="2" strokeLinecap="round" />
+              <path d="m108 105 12 12 12-12" fill="#f3f5f4" />
+            </svg>
           </div>
-          <h1 className="text-3xl font-bold tracking-tight text-foreground">Edu Portal</h1>
-          <p className="text-muted-foreground mt-1">Sign in — we'll take you to the right dashboard</p>
-        </div>
 
-        <div className="rounded-2xl border border-white/20 bg-card/60 backdrop-blur-xl p-6 shadow-2xl shadow-primary/10 ring-1 ring-white/10">
-          <Tabs defaultValue="credentials" className="w-full">
-            <TabsList className="grid w-full grid-cols-2 mb-6">
-              <TabsTrigger value="credentials" className="gap-2">
-                <Shield className="h-4 w-4" />
-                Admin
-              </TabsTrigger>
-              <TabsTrigger value="teacher" className="gap-2">
-                <Key className="h-4 w-4" />
-                Teacher
-              </TabsTrigger>
-            </TabsList>
+          <section className="rounded-lg bg-[#579f93] px-5 pb-5 pt-9 shadow-[0_18px_38px_-22px_rgba(27,88,77,0.6)] sm:px-7" aria-label="Sign in">
+            <div className="mb-4 text-center">
+              <h1 className="text-[23px] font-extrabold tracking-wide text-[#174c47]">LOGIN</h1>
+              <p className="mt-0.5 text-[11px] text-white/75">Sign in to your school account</p>
+            </div>
 
-            <TabsContent value="credentials">
-              <form onSubmit={handleCredentialLogin} className="space-y-4">
-                <p className="text-sm text-muted-foreground text-center">
-                  Super admins and school admins use the same form.
-                </p>
-                <div className="space-y-2">
-                  <Label htmlFor="email">Email</Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    placeholder="you@example.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    autoComplete="email"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="password">Password</Label>
-                  <Input
-                    id="password"
-                    type="password"
-                    placeholder="••••••••"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    autoComplete="current-password"
-                  />
-                </div>
-                <Button type="submit" disabled={loading} className="w-full gap-2 gradient-primary text-primary-foreground">
-                  {loading ? 'Signing in...' : (<><LogIn className="h-4 w-4" />Sign In</>)}
-                </Button>
-              </form>
-            </TabsContent>
+            <Tabs defaultValue="credentials" className="w-full">
+              <TabsList className="mb-4 grid h-8 w-full grid-cols-2 rounded-md bg-[#438b81] p-0.5">
+                <TabsTrigger value="credentials" className="h-7 rounded-sm text-[11px] text-white/75 shadow-none data-[state=active]:bg-[#eaf4ef] data-[state=active]:font-semibold data-[state=active]:text-[#245c52] data-[state=active]:shadow-sm">
+                  <Shield className="mr-1 h-3 w-3" />
+                  School admin
+                </TabsTrigger>
+                <TabsTrigger value="teacher" className="h-7 rounded-sm text-[11px] text-white/75 shadow-none data-[state=active]:bg-[#eaf4ef] data-[state=active]:font-semibold data-[state=active]:text-[#245c52] data-[state=active]:shadow-sm">
+                  <Key className="mr-1 h-3 w-3" />
+                  Teacher
+                </TabsTrigger>
+              </TabsList>
 
-            <TabsContent value="teacher">
-              <form onSubmit={handleTeacherLogin} className="space-y-4">
-                <p className="text-sm text-muted-foreground text-center">
-                  Enter the access code provided by your school admin.
-                </p>
-                <div className="space-y-2">
-                  <Label htmlFor="accessCode">Access Code</Label>
-                  <div className="relative">
-                    <Key className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <Input
-                      id="accessCode"
-                      type="password"
-                      placeholder="Enter access code"
-                      value={accessCode}
-                      onChange={(e) => setAccessCode(e.target.value)}
-                      className="pl-10"
-                      autoComplete="off"
-                    />
+              <TabsContent value="credentials">
+                <form onSubmit={handleCredentialLogin} className="space-y-3">
+                  <p className="sr-only">Super admins and school admins sign in here.</p>
+                  <div className="space-y-1">
+                    <Label htmlFor="email" className="sr-only">Email address</Label>
+                    <div className="flex items-center rounded-sm bg-white px-2">
+                      <UserRound className="h-3.5 w-3.5 shrink-0 text-[#579f93]" />
+                      <Input
+                        id="email"
+                        type="email"
+                        placeholder="Email address"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        autoComplete="email"
+                        className="h-9 rounded-none border-0 bg-transparent px-2 text-xs text-slate-700 shadow-none placeholder:text-slate-400 focus-visible:ring-0 focus-visible:ring-offset-0"
+                      />
+                    </div>
                   </div>
-                </div>
-                <Button type="submit" disabled={teacherLoading} className="w-full gap-2 gradient-primary text-primary-foreground">
-                  {teacherLoading ? 'Verifying...' : (<><LogIn className="h-4 w-4" />Enter Dashboard</>)}
-                </Button>
-              </form>
-            </TabsContent>
-          </Tabs>
+                  <div className="space-y-1">
+                    <Label htmlFor="password" className="sr-only">Password</Label>
+                    <div className="flex items-center rounded-sm bg-white px-2">
+                      <LockKeyhole className="h-3.5 w-3.5 shrink-0 text-[#579f93]" />
+                      <Input
+                        id="password"
+                        type="password"
+                        placeholder="Password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        autoComplete="current-password"
+                        className="h-9 rounded-none border-0 bg-transparent px-2 text-xs text-slate-700 shadow-none placeholder:text-slate-400 focus-visible:ring-0 focus-visible:ring-offset-0"
+                      />
+                    </div>
+                  </div>
+                  <Button type="submit" disabled={loading} className="mt-1 h-9 w-full rounded-sm bg-[#286d65] text-xs font-semibold tracking-wide text-white shadow-sm transition hover:bg-[#205d56]">
+                    {loading ? 'Signing in...' : <>SIGN IN <Check className="h-3.5 w-3.5" /></>}
+                  </Button>
+                </form>
+              </TabsContent>
 
-          <div className="mt-6 border-t pt-4 text-center">
-            <Button variant="ghost" className="gap-2 text-muted-foreground" onClick={() => navigate('/schools')}>
-              <Building2 className="h-4 w-4" />
-              Browse schools / activate with school code
-            </Button>
-          </div>
-        </div>
-      </motion.div>
-    </div>
+              <TabsContent value="teacher">
+                <form onSubmit={handleTeacherLogin} className="space-y-3">
+                  <p className="sr-only">Enter the access code provided by your school admin.</p>
+                  <div className="space-y-1">
+                    <Label htmlFor="accessCode" className="sr-only">Teacher access code</Label>
+                    <div className="flex items-center rounded-sm bg-white px-2">
+                      <Key className="h-3.5 w-3.5 shrink-0 text-[#579f93]" />
+                      <Input
+                        id="accessCode"
+                        type="password"
+                        placeholder="Teacher access code"
+                        value={accessCode}
+                        onChange={(e) => setAccessCode(e.target.value)}
+                        className="h-9 rounded-none border-0 bg-transparent px-2 text-xs text-slate-700 shadow-none placeholder:text-slate-400 focus-visible:ring-0 focus-visible:ring-offset-0"
+                        autoComplete="off"
+                      />
+                    </div>
+                  </div>
+                  <Button type="submit" disabled={teacherLoading} className="mt-1 h-9 w-full rounded-sm bg-[#286d65] text-xs font-semibold tracking-wide text-white shadow-sm transition hover:bg-[#205d56]">
+                    {teacherLoading ? 'Verifying...' : <>SIGN IN <Check className="h-3.5 w-3.5" /></>}
+                  </Button>
+                </form>
+              </TabsContent>
+            </Tabs>
+
+            <div className="mt-3 flex items-center justify-between gap-2 text-[9px] text-white/85">
+              <span>Need an account?</span>
+              <button type="button" className="flex items-center gap-1 font-medium underline underline-offset-2 hover:text-white" onClick={() => navigate('/schools')}>
+                <Building2 className="h-3 w-3" />
+                Browse schools
+              </button>
+            </div>
+          </section>
+        </motion.div>
+      </div>
+    </main>
   );
 }
