@@ -74,7 +74,7 @@ Deno.serve(async (req) => {
       if (passwordError) throw passwordError
       const { error: roleError } = await supabase.from('user_roles').upsert({
         user_id: authUserId, role: 'admin', school_id: data.school_id,
-      }, { onConflict: 'user_id,role' })
+      }, { onConflict: 'user_id,role,school_id' })
       if (roleError) throw roleError
     }
 

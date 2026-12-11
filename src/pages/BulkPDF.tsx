@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { useSchool } from '@/contexts/SchoolContext';
 import { useSelectedSchool } from '@/contexts/SelectedSchoolContext';
+import { mapReportCardSettings } from '@/lib/reportCardSettings';
 import { supabase } from '@/integrations/supabase/client';
 import { fetchAllRows } from '@/lib/fetchAll';
 import { resolveStudentPhoto } from '@/lib/studentPhotos';
@@ -197,6 +198,11 @@ const BulkPDF: React.FC = () => {
   }, [selectedSchool, user]);
 
   const generatePDF = async () => {
+    if (!selectedSchool) {
+      toast.error('Please select a school first');
+      return;
+    }
+
     if (!selectedClass) {
       toast.error('Please select a class first');
       return;
@@ -206,6 +212,14 @@ const BulkPDF: React.FC = () => {
     setProgress(0);
 
     try {
+      const { data: savedSettings, error: settingsError } = await supabase
+        .from('school_settings')
+        .select('*')
+        .eq('school_id', selectedSchool.id)
+        .maybeSingle();
+      if (settingsError) throw settingsError;
+      const reportSettings = mapReportCardSettings(savedSettings, settings, selectedSchool);
+
       const selectedClassKey = normalizeClassKey(selectedClass);
       const classStudents = students.filter((s) => normalizeClassKey(s.classLevel) === selectedClassKey);
       if (classStudents.length === 0) {
@@ -219,9 +233,9 @@ const BulkPDF: React.FC = () => {
         supabase
           .from('class_teacher_reports')
           .select('*')
-          .eq('school_id', selectedSchool?.id)
-          .eq('term', settings.term)
-          .eq('academic_year', settings.academicYear)
+          .eq('school_id', selectedSchool.id)
+          .eq('term', reportSettings.term)
+          .eq('academic_year', reportSettings.academicYear)
           .order('id')
       );
 
@@ -259,8 +273,8 @@ const BulkPDF: React.FC = () => {
 
       // Load school logo
       let logoData: string | null = null;
-      if (settings.schoolLogo) {
-        logoData = await loadImage(settings.schoolLogo);
+      if (reportSettings.schoolLogo) {
+        logoData = await loadImage(reportSettings.schoolLogo);
       }
 
       const doc = new jsPDF('p', 'mm', 'A4');
@@ -325,22 +339,22 @@ const BulkPDF: React.FC = () => {
         doc.setFont('times', 'bold');
         doc.setFontSize(16);
         doc.setTextColor(...PRIMARY);
-        doc.text(settings.schoolName.toUpperCase(), headerCenterX, y, { align: 'center' });
+        doc.text(reportSettings.schoolName.toUpperCase(), headerCenterX, y, { align: 'center' });
         y += 5;
 
         // Motto
         doc.setFont('times', 'italic');
         doc.setFontSize(9);
         doc.setTextColor(100, 100, 100);
-        doc.text(`"${settings.motto}"`, headerCenterX, y, { align: 'center' });
+        if (reportSettings.motto) doc.text(`"${reportSettings.motto}"`, headerCenterX, y, { align: 'center' });
         y += 4;
 
         // Contacts
         doc.setFont('helvetica', 'normal');
         doc.setFontSize(7);
         doc.setTextColor(120, 120, 120);
-        const contactLine = [settings.email, ...settings.contacts].filter(Boolean).join(' | ');
-        doc.text(contactLine, headerCenterX, y, { align: 'center' });
+        const contactLine = [reportSettings.email, ...reportSettings.contacts].filter(Boolean).join(' | ');
+        if (contactLine) doc.text(contactLine, headerCenterX, y, { align: 'center' });
         y += 6;
 
         // Academic Report Card title
@@ -354,7 +368,7 @@ const BulkPDF: React.FC = () => {
         doc.setFont('helvetica', 'normal');
         doc.setFontSize(8);
         doc.setTextColor(80, 80, 80);
-        doc.text(`${settings.term} — Academic Year: ${settings.academicYear}`, headerCenterX, y, { align: 'center' });
+        doc.text(`${reportSettings.term} — Academic Year: ${reportSettings.academicYear}`, headerCenterX, y, { align: 'center' });
         y += 6;
 
         // ===== STUDENT INFO CARD =====
@@ -408,7 +422,7 @@ const BulkPDF: React.FC = () => {
 
         drawField('Conduct', report?.conduct || 'N/A', col2X, 0);
         drawField('Interest', report?.interest || 'N/A', col2X, 1);
-        drawField('Next Term Begins', settings.nextTermBegins || 'TBA', col2X, 2);
+        drawField('Next Term Begins', reportSettings.nextTermBegins || 'TBA', col2X, 2);
         drawField('Promoted To', report?.promoted_to || 'N/A', col2X, 3);
 
         // Grayscale photo in info card (small)
@@ -538,7 +552,7 @@ const BulkPDF: React.FC = () => {
         doc.setFontSize(8);
         doc.setTextColor(60, 60, 60);
         const attendDays = report?.attendance ?? student.attendanceDays ?? 0;
-        const totalDays = settings.totalSchoolDays || 64;
+        const totalDays = reportSettings.totalSchoolDays || 64;
         doc.text(`Attendance: ${attendDays} out of ${totalDays} school days`, margin + 5, y + attendH / 2 + 1);
         y += attendH + 4;
 
@@ -602,7 +616,7 @@ const BulkPDF: React.FC = () => {
       }
 
       const className = classes.find(c => c.name === selectedClass)?.name || selectedClass;
-      doc.save(`${settings.schoolName}_${className}_Report_Cards.pdf`);
+      doc.save(`${reportSettings.schoolName}_${className}_Report_Cards.pdf`);
       toast.success(`Generated report cards for ${classStudents.length} students`);
     } catch (error) {
       console.error('PDF generation error:', error);

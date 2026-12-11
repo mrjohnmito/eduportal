@@ -1503,6 +1503,10 @@ export type Database = {
         Args: { _class_level: string; _school_id: string }
         Returns: boolean
       }
+      can_manage_school_settings: {
+        Args: { _school_id: string }
+        Returns: boolean
+      }
       can_configure_finance: {
         Args: { _school_id: string; _user_id: string }
         Returns: boolean

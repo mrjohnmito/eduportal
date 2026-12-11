@@ -550,11 +550,13 @@ export function SchoolProvider({ children }: { children: ReactNode }) {
   const updateSettings = async (updates: Partial<SchoolSettings>) => {
     if (!selectedSchool) throw new Error('No school selected');
 
-    const { data: existing } = await supabase
+    const { data: existing, error: existingError } = await supabase
       .from('school_settings')
       .select('id')
       .eq('school_id', selectedSchool.id)
       .maybeSingle();
+
+    if (existingError) throw existingError;
 
     const updateData: any = {
       school_name: updates.schoolName,
@@ -578,7 +580,8 @@ export function SchoolProvider({ children }: { children: ReactNode }) {
       const { error } = await supabase
         .from('school_settings')
         .update(updateData)
-        .eq('id', existing.id);
+        .eq('id', existing.id)
+        .eq('school_id', selectedSchool.id);
 
       if (error) {
         console.error('Error updating settings:', error);

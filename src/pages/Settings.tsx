@@ -163,26 +163,35 @@ export default function Settings() {
     setConductOptions(conductOptions.filter(o => o !== option));
   };
 
-  const handleSaveSettings = () => {
-    updateSettings({
-      schoolName,
-      motto,
-      email,
-      academicYear,
-      term,
-      contacts: contacts.split(',').map(c => c.trim()).filter(Boolean),
-      schoolLogo: logo || undefined,
-      totalSchoolDays: totalSchoolDays ? parseInt(totalSchoolDays) : 64,
-      nextTermBegins: nextTermBegins || undefined,
-      finalClass: finalClass || undefined,
-      interestOptions,
-      conductOptions,
-    });
+  const handleSaveSettings = async () => {
+    try {
+      await updateSettings({
+        schoolName,
+        motto,
+        email,
+        academicYear,
+        term,
+        contacts: contacts.split(',').map(c => c.trim()).filter(Boolean),
+        schoolLogo: logo || undefined,
+        totalSchoolDays: totalSchoolDays ? parseInt(totalSchoolDays) : 64,
+        nextTermBegins: nextTermBegins || undefined,
+        finalClass: finalClass || undefined,
+        interestOptions,
+        conductOptions,
+      });
 
-    toast({
-      title: 'Settings Saved',
-      description: 'School settings have been updated successfully.',
-    });
+      toast({
+        title: 'Settings Saved',
+        description: 'School settings have been updated successfully.',
+      });
+    } catch (error) {
+      console.error('Error saving school settings:', error);
+      toast({
+        title: 'Settings Not Saved',
+        description: 'School settings could not be saved. Please try again.',
+        variant: 'destructive',
+      });
+    }
   };
 
   // Teacher management functions
