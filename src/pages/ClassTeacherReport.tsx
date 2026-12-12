@@ -6,6 +6,7 @@ import { useSelectedSchool } from '@/contexts/SelectedSchoolContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import {
   Select,
@@ -18,6 +19,7 @@ import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { ChevronLeft, Save, Users, User, FileText } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { calculateScores, getClassTeacherRemark } from '@/lib/gradeUtils';
 
 interface ClassItem {
   id: string;
@@ -39,7 +41,7 @@ interface ClassTeacherReportData {
   attendance: number;
   interest: string;
   conduct: string;
-  class_teacher_remark: string;
+  class_teacher_remark: string | null;
   promoted_to?: string | null;
 }
 
@@ -49,7 +51,7 @@ const toClassLevel = (name: string) => name.toLowerCase().replace(/\s+/g, '');
 export default function ClassTeacherReport() {
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { settings, students, user } = useSchool();
+  const { settings, students, scores, user } = useSchool();
   const { selectedSchool } = useSelectedSchool();
 
   const [loggedInTeacher, setLoggedInTeacher] = useState<{ id: string; name: string } | null>(null);
@@ -64,6 +66,7 @@ export default function ClassTeacherReport() {
   const [interest, setInterest] = useState<string>('');
   const [conduct, setConduct] = useState<string>('');
   const [remark, setRemark] = useState<string>('');
+  const [useCustomRemark, setUseCustomRemark] = useState(false);
   const [promotedTo, setPromotedTo] = useState<string>('');
   const [existingReportId, setExistingReportId] = useState<string | null>(null);
 
@@ -131,6 +134,7 @@ export default function ClassTeacherReport() {
         setInterest(data.interest || '');
         setConduct(data.conduct || '');
         setRemark(data.class_teacher_remark || '');
+        setUseCustomRemark(Boolean(data.class_teacher_remark?.trim()));
         setPromotedTo((data as any).promoted_to || '');
       } else {
         setExistingReportId(null);
@@ -138,6 +142,7 @@ export default function ClassTeacherReport() {
         setInterest('');
         setConduct('');
         setRemark('');
+        setUseCustomRemark(false);
         setPromotedTo('');
       }
     } catch (error) {
@@ -165,6 +170,15 @@ export default function ClassTeacherReport() {
       return;
     }
 
+    if (useCustomRemark && !remark.trim()) {
+      toast({
+        title: 'Custom Remark Required',
+        description: 'Enter a class teacher remark or turn off the custom remark option.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
     setSaving(true);
 
     try {
@@ -176,7 +190,7 @@ export default function ClassTeacherReport() {
         attendance: attendanceNum,
         interest: interest,
         conduct: conduct,
-        class_teacher_remark: remark,
+        class_teacher_remark: useCustomRemark ? remark.trim() : null,
         promoted_to: promotedTo || null,
         school_id: selectedSchool?.id,
       };
@@ -220,6 +234,12 @@ export default function ClassTeacherReport() {
   const classStudents = selectedClass
     ? students.filter(s => s.classLevel === selectedClass)
     : [];
+  const studentTotal = selectedStudent
+    ? scores
+        .filter(score => score.studentId === selectedStudent.id)
+        .reduce((total, score) => total + calculateScores(score).overallTotal, 0)
+    : 0;
+  const automaticRemark = getClassTeacherRemark(studentTotal);
 
   if (!loggedInTeacher) {
     return (
@@ -409,15 +429,34 @@ export default function ClassTeacherReport() {
                   </div>
 
                   {/* Class Teacher Remark */}
-                  <div className="space-y-2">
-                    <Label htmlFor="remark">Class Teacher's Remark (Optional)</Label>
-                    <Textarea
-                      id="remark"
-                      value={remark}
-                      onChange={(e) => setRemark(e.target.value)}
-                      placeholder="Enter additional remarks..."
-                      rows={3}
-                    />
+                  <div className="space-y-3 rounded-lg border p-4">
+                    <div className="flex items-center justify-between gap-4">
+                      <div className="space-y-1">
+                        <Label htmlFor="customRemark">Use custom class teacher remark</Label>
+                        <p className="text-xs text-muted-foreground">
+                          Off uses the automatic remark. Turn on to write a custom remark for the report card.
+                        </p>
+                      </div>
+                      <Switch
+                        id="customRemark"
+                        checked={useCustomRemark}
+                        onCheckedChange={setUseCustomRemark}
+                        aria-label="Use custom class teacher remark"
+                      />
+                    </div>
+                    {useCustomRemark ? (
+                      <Textarea
+                        id="remark"
+                        value={remark}
+                        onChange={(e) => setRemark(e.target.value)}
+                        placeholder="Enter the class teacher's remark..."
+                        rows={3}
+                      />
+                    ) : (
+                      <p className="rounded-md bg-muted px-3 py-2 text-sm" aria-live="polite">
+                        Automatic remark: {automaticRemark}
+                      </p>
+                    )}
                   </div>
 
                   {/* Promoted To */}

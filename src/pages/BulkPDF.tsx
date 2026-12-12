@@ -229,7 +229,7 @@ const BulkPDF: React.FC = () => {
       }
 
       // Fetch class teacher reports
-      const { data: reports } = await fetchAllRows<any>(() =>
+      const { data: reports, error: reportsError } = await fetchAllRows<any>(() =>
         supabase
           .from('class_teacher_reports')
           .select('*')
@@ -238,6 +238,7 @@ const BulkPDF: React.FC = () => {
           .eq('academic_year', reportSettings.academicYear)
           .order('id')
       );
+      if (reportsError) throw reportsError;
 
       const reportMap = new Map<string, any>();
       reports?.forEach(r => reportMap.set(r.student_id, r));
@@ -570,7 +571,7 @@ const BulkPDF: React.FC = () => {
         doc.setFont('helvetica', 'normal');
         doc.setFontSize(7);
         doc.setTextColor(60, 60, 60);
-        const ctRemark = getClassTeacherRemark(grandTotal);
+        const ctRemark = report?.class_teacher_remark?.trim() || getClassTeacherRemark(grandTotal);
         const ctLines = doc.splitTextToSize(ctRemark, remarkW - 12);
         doc.text(ctLines, margin + 6, y + 10);
         doc.setDrawColor(150, 150, 150);
