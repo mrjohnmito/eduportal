@@ -199,39 +199,33 @@ export default function Login() {
     setTeacherLoading(true);
 
     try {
-      const { data: teacher, error } = await supabase
-        .from('teachers')
-        .select('id, name')
-        .eq('access_code', teacherAccessCode)
-        .eq('school_id', selectedSchool.id)
-        .maybeSingle();
-
-      if (error) throw error;
-
-      if (teacher) {
-        const { data: authData, error: authError } = await supabase.functions.invoke('authenticate-teacher', {
-          body: { schoolId: selectedSchool.id, accessCode: teacherAccessCode },
-        });
-        if (authError || !authData?.valid || !authData.email) throw authError || new Error('Teacher authentication failed');
-        const { error: signInError } = await supabase.auth.signInWithPassword({
-          email: authData.email,
-          password: teacherAccessCode.trim(),
-        });
-        if (signInError) throw signInError;
-
-        toast({
-          title: `Welcome, ${teacher.name}!`,
-          description: 'You can now enter student scores.',
-        });
-        navigate('/dashboard');
-      } else {
+      const normalizedAccessCode = teacherAccessCode.trim().toUpperCase();
+      const { data: authData, error: authError } = await supabase.functions.invoke('authenticate-teacher', {
+        body: { schoolId: selectedSchool.id, accessCode: normalizedAccessCode },
+      });
+      if (authError) throw authError;
+      if (!authData?.valid || !authData.email || !authData.authPassword || !authData.teacher?.name) {
         toast({
           title: 'Invalid Access Code',
           description: 'The access code you entered is not valid for this school.',
           variant: 'destructive',
         });
+        return;
       }
-    } catch {
+
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email: authData.email,
+        password: authData.authPassword,
+      });
+      if (signInError) throw signInError;
+
+      toast({
+        title: `Welcome, ${authData.teacher.name}!`,
+        description: 'You can now enter student scores.',
+      });
+      navigate('/dashboard');
+    } catch (error) {
+      console.error('Teacher login verification failed:', error);
       toast({
         title: 'Login Failed',
         description: 'An error occurred while verifying your access code.',

@@ -133,34 +133,38 @@ export default function UnifiedLogin() {
       toast({ title: 'Invalid Access Code', description: 'Enter your full access code.', variant: 'destructive' });
       return;
     }
+    const normalizedAccessCode = accessCode.trim().toUpperCase();
     setTeacherLoading(true);
     try {
-      const { data: teacher } = await supabase
-        .from('teachers')
-        .select('id, name, school_id')
-        .eq('access_code', accessCode.trim())
-        .maybeSingle();
-
-      if (!teacher || !teacher.school_id) {
+      const { data: authData, error: authError } = await supabase.functions.invoke('authenticate-teacher', {
+        body: { accessCode: normalizedAccessCode },
+      });
+      if (authError) throw authError;
+      if (!authData?.valid || !authData.teacher?.schoolId || !authData.teacher?.name) {
         toast({ title: 'Invalid Access Code', description: 'No teacher found with that code.', variant: 'destructive' });
         return;
       }
 
-      const school = await enterSchool(teacher.school_id);
+      const school = await enterSchool(authData.teacher.schoolId);
       if (!school) return;
 
-      const { data: authData, error: authError } = await supabase.functions.invoke('authenticate-teacher', {
-        body: { schoolId: teacher.school_id, accessCode: accessCode.trim() },
+      const { data: loginData, error: loginError } = await supabase.functions.invoke('authenticate-teacher', {
+        body: { schoolId: authData.teacher.schoolId, accessCode: normalizedAccessCode },
       });
-      if (authError || !authData?.valid || !authData.email) throw authError || new Error('Teacher authentication failed');
+      if (loginError) throw loginError;
+      if (!loginData?.valid || !loginData.email || !loginData.authPassword) {
+        throw new Error('Teacher authentication failed');
+      }
+
       const { error: signInError } = await supabase.auth.signInWithPassword({
-        email: authData.email,
-        password: accessCode.trim(),
+        email: loginData.email,
+        password: loginData.authPassword,
       });
       if (signInError) throw signInError;
-      toast({ title: `Welcome, ${teacher.name}!`, description: `Signed in to ${school.name}.` });
+      toast({ title: `Welcome, ${authData.teacher.name}!`, description: `Signed in to ${school.name}.` });
       navigate('/dashboard');
-    } catch {
+    } catch (error) {
+      console.error('Teacher login verification failed:', error);
       toast({ title: 'Login Failed', description: 'Could not verify your access code.', variant: 'destructive' });
     } finally {
       setTeacherLoading(false);
