@@ -72,13 +72,6 @@ const toScorePayload = (score: Omit<SubjectScore, 'id'>, schoolId: string) => ({
   school_id: schoolId,
 });
 
-const isConflictError = (error: any) =>
-  error?.code === '23505' ||
-  error?.code === '42P10' ||
-  String(error?.message || '').toLowerCase().includes('duplicate key') ||
-  String(error?.message || '').toLowerCase().includes('unique constraint') ||
-  String(error?.message || '').toLowerCase().includes('no unique or exclusion constraint');
-
 export function SchoolProvider({ children }: { children: ReactNode }) {
   const { selectedSchool } = useSelectedSchool();
   const [students, setStudents] = useState<Student[]>([]);
@@ -364,93 +357,15 @@ export function SchoolProvider({ children }: { children: ReactNode }) {
 
     const payload = scoresToSave.map(score => toScorePayload(score, selectedSchool.id));
 
-    const saveIndividually = async (): Promise<SubjectScore[]> => {
-      const saved: SubjectScore[] = [];
-
-      for (const score of scoresToSave) {
-        const scorePayload = toScorePayload(score, selectedSchool.id);
-        const { data: existingScores, error: selectError } = await supabase
-          .from('scores')
-          .select('*')
-          .eq('student_id', score.studentId)
-          .eq('class_level', normalizeClassKey(score.classLevel) || score.classLevel)
-          .eq('subject', score.subject);
-
-        if (selectError) throw selectError;
-        const existing = (existingScores || []).find((row: any) => row.school_id === selectedSchool.id) || existingScores?.[0];
-
-        if (existing) {
-          const { data: updated, error: updateError } = await supabase
-            .from('scores')
-            .update(scorePayload as any)
-            .eq('id', existing.id)
-            .select()
-            .single();
-
-          if (updateError) throw updateError;
-          saved.push(mapScoreRow(updated));
-          continue;
-        }
-
-        const { data: inserted, error: insertError } = await supabase
-          .from('scores')
-          .insert(scorePayload as any)
-          .select()
-          .single();
-
-        if (!insertError) {
-          saved.push(mapScoreRow(inserted));
-          continue;
-        }
-
-        if (!isConflictError(insertError)) throw insertError;
-
-        const { data: duplicateScores, error: duplicateSelectError } = await supabase
-          .from('scores')
-          .select('*')
-          .eq('student_id', score.studentId)
-          .eq('class_level', normalizeClassKey(score.classLevel) || score.classLevel)
-          .eq('subject', score.subject);
-
-        if (duplicateSelectError) throw duplicateSelectError;
-        const duplicate = (duplicateScores || []).find((row: any) => row.school_id === selectedSchool.id) || duplicateScores?.[0];
-        if (!duplicate) throw insertError;
-
-        const { data: updatedDuplicate, error: duplicateUpdateError } = await supabase
-          .from('scores')
-          .update(scorePayload as any)
-          .eq('id', duplicate.id)
-          .select()
-          .single();
-
-        if (duplicateUpdateError) throw duplicateUpdateError;
-        saved.push(mapScoreRow(updatedDuplicate));
-      }
-
-      return saved;
-    };
-
     try {
       const { data, error } = await supabase
         .from('scores')
         .upsert(payload as any, {
-          onConflict: 'student_id,class_level,subject',
+          onConflict: 'school_id,student_id,class_level,subject',
         })
         .select();
 
       if (error) {
-        if (isConflictError(error)) {
-          const savedScores = await saveIndividually();
-          const savedKeys = new Set(savedScores.map(scoreIdentity));
-
-          setScores(prev => [
-            ...prev.filter(score => !savedKeys.has(scoreIdentity(score))),
-            ...savedScores,
-          ]);
-
-          return savedScores;
-        }
-
         console.error('Error saving scores:', error);
         throw error;
       }
