@@ -95,14 +95,6 @@ export function QuickActions() {
   // Common actions available to both admin and teachers
   const commonActions: ActionItem[] = [
     {
-      to: '/bulk-pdf',
-      icon: FileDown,
-      label: 'Bulk PDF Export',
-      description: 'Export all report cards',
-      bgColor: 'bg-blue-50 hover:bg-blue-100 border-blue-200',
-      iconBg: 'bg-blue-500',
-    },
-    {
       to: '/clear-data',
       icon: Trash2,
       label: 'Clear Data',
@@ -117,14 +109,6 @@ export function QuickActions() {
       description: 'Update school info & logo',
       bgColor: 'bg-violet-50 hover:bg-violet-100 border-violet-200',
       iconBg: 'bg-violet-500',
-    },
-    {
-      to: '/bulk-pdf',
-      icon: FileSpreadsheet,
-      label: 'Class Report',
-      description: 'Export class score sheet',
-      bgColor: 'bg-pink-50 hover:bg-pink-100 border-pink-200',
-      iconBg: 'bg-pink-500',
     },
     {
       to: '/students',
@@ -154,6 +138,22 @@ export function QuickActions() {
 
   // Admin-only actions
   const adminActions: ActionItem[] = [
+    {
+      to: '/bulk-pdf',
+      icon: FileDown,
+      label: 'Bulk PDF Export',
+      description: 'Export all report cards',
+      bgColor: 'bg-blue-50 hover:bg-blue-100 border-blue-200',
+      iconBg: 'bg-blue-500',
+    },
+    {
+      to: '/bulk-pdf',
+      icon: FileSpreadsheet,
+      label: 'Class Report',
+      description: 'Export class score sheet',
+      bgColor: 'bg-pink-50 hover:bg-pink-100 border-pink-200',
+      iconBg: 'bg-pink-500',
+    },
     {
       to: '/finance',
       icon: Wallet,
