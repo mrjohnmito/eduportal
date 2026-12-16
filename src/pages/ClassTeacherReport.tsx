@@ -45,13 +45,18 @@ interface ClassTeacherReportData {
   promoted_to?: string | null;
 }
 
+interface ReportPeriod {
+  term: string;
+  academicYear: string;
+}
+
 // Helper to convert class name to class_level format
 const toClassLevel = (name: string) => name.toLowerCase().replace(/\s+/g, '');
 
 export default function ClassTeacherReport() {
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { settings, students, scores, user } = useSchool();
+  const { settings, students, scores, user, loading: schoolLoading } = useSchool();
   const { selectedSchool } = useSelectedSchool();
 
   const [loggedInTeacher, setLoggedInTeacher] = useState<{ id: string; name: string } | null>(null);
@@ -69,6 +74,24 @@ export default function ClassTeacherReport() {
   const [useCustomRemark, setUseCustomRemark] = useState(false);
   const [promotedTo, setPromotedTo] = useState<string>('');
   const [existingReportId, setExistingReportId] = useState<string | null>(null);
+  const [carriedForwardPeriod, setCarriedForwardPeriod] = useState<ReportPeriod | null>(null);
+
+  const getCurrentReportPeriod = async () => {
+    if (!selectedSchool) throw new Error('No school selected');
+
+    const { data, error } = await supabase
+      .from('school_settings')
+      .select('term, academic_year')
+      .eq('school_id', selectedSchool.id)
+      .maybeSingle();
+
+    if (error) throw error;
+
+    return {
+      term: data?.term || settings.term,
+      academicYear: data?.academic_year || settings.academicYear,
+    };
+  };
 
   useEffect(() => {
     const teacherId = user?.user_metadata?.teacher_id as string | undefined;
@@ -115,48 +138,81 @@ export default function ClassTeacherReport() {
   };
 
   const fetchExistingReport = async (studentId: string) => {
-    if (!loggedInTeacher) return;
+    if (!loggedInTeacher || !selectedSchool) return;
+
+    setExistingReportId(null);
+    setCarriedForwardPeriod(null);
+    setAttendance('0');
+    setInterest('');
+    setConduct('');
+    setRemark('');
+    setUseCustomRemark(false);
+    setPromotedTo('');
 
     try {
+      const currentPeriod = await getCurrentReportPeriod();
       const { data, error } = await supabase
         .from('class_teacher_reports')
         .select('*')
+        .eq('school_id', selectedSchool.id)
         .eq('student_id', studentId)
-        .eq('term', settings.term)
-        .eq('academic_year', settings.academicYear)
-        .maybeSingle();
+        .order('created_at', { ascending: false });
 
       if (error) throw error;
 
-      if (data) {
-        setExistingReportId(data.id);
-        setAttendance(data.attendance?.toString() || '0');
-        setInterest(data.interest || '');
-        setConduct(data.conduct || '');
-        setRemark(data.class_teacher_remark || '');
-        setUseCustomRemark(Boolean(data.class_teacher_remark?.trim()));
-        setPromotedTo((data as any).promoted_to || '');
-      } else {
-        setExistingReportId(null);
-        setAttendance('0');
-        setInterest('');
-        setConduct('');
-        setRemark('');
-        setUseCustomRemark(false);
-        setPromotedTo('');
+      const currentReport = data?.find(
+        report =>
+          report.term === currentPeriod.term &&
+          report.academic_year === currentPeriod.academicYear,
+      );
+      const sourceReport = currentReport || data?.[0];
+
+      if (!sourceReport) return;
+
+      setExistingReportId(currentReport?.id || null);
+      setAttendance(sourceReport.attendance?.toString() || '0');
+      setInterest(sourceReport.interest || '');
+      setConduct(sourceReport.conduct || '');
+      setRemark(sourceReport.class_teacher_remark || '');
+      setUseCustomRemark(Boolean(sourceReport.class_teacher_remark?.trim()));
+      setPromotedTo(sourceReport.promoted_to || '');
+
+      if (!currentReport) {
+        setCarriedForwardPeriod({
+          term: sourceReport.term,
+          academicYear: sourceReport.academic_year,
+        });
       }
     } catch (error) {
       console.error('Error fetching existing report:', error);
     }
   };
 
-  const handleStudentSelect = (student: StudentItem) => {
+  const handleStudentSelect = async (student: StudentItem) => {
     setSelectedStudent(student);
-    fetchExistingReport(student.id);
+    setExistingReportId(null);
+    setCarriedForwardPeriod(null);
+    setAttendance('0');
+    setInterest('');
+    setConduct('');
+    setRemark('');
+    setUseCustomRemark(false);
+    setPromotedTo('');
+
+    if (!selectedSchool) return;
+    await fetchExistingReport(student.id);
   };
 
   const handleSave = async () => {
     if (!selectedStudent || !loggedInTeacher) return;
+    if (!selectedSchool) {
+      toast({
+        title: 'School Not Selected',
+        description: 'Select a school before saving the report.',
+        variant: 'destructive',
+      });
+      return;
+    }
 
     const attendanceNum = parseInt(attendance) || 0;
     const maxDays = settings.totalSchoolDays || 64;
@@ -182,17 +238,18 @@ export default function ClassTeacherReport() {
     setSaving(true);
 
     try {
+      const reportPeriod = await getCurrentReportPeriod();
       const reportData: Omit<ClassTeacherReportData, 'id'> & { school_id?: string } = {
         student_id: selectedStudent.id,
         teacher_id: loggedInTeacher.id,
-        term: settings.term,
-        academic_year: settings.academicYear,
+        term: reportPeriod.term,
+        academic_year: reportPeriod.academicYear,
         attendance: attendanceNum,
         interest: interest,
         conduct: conduct,
         class_teacher_remark: useCustomRemark ? remark.trim() : null,
         promoted_to: promotedTo || null,
-        school_id: selectedSchool?.id,
+        school_id: selectedSchool.id,
       };
 
       if (existingReportId) {
@@ -214,6 +271,7 @@ export default function ClassTeacherReport() {
         if (error) throw error;
         setExistingReportId(data.id);
       }
+      setCarriedForwardPeriod(null);
 
       toast({
         title: 'Report Saved',
@@ -263,7 +321,7 @@ export default function ClassTeacherReport() {
     );
   }
 
-  if (loading) {
+  if (loading || schoolLoading) {
     return (
       <MainLayout>
         <div className="container py-8">
@@ -375,6 +433,13 @@ export default function ClassTeacherReport() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-6">
+                  {carriedForwardPeriod && (
+                    <p className="rounded-md bg-muted px-3 py-2 text-sm" role="status">
+                      Previous report values from {carriedForwardPeriod.term} — {carriedForwardPeriod.academicYear} are loaded.
+                      Saving will create a report for the current admin-set period.
+                    </p>
+                  )}
+
                   {/* Attendance */}
                   <div className="space-y-2">
                     <Label htmlFor="attendance">

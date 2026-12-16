@@ -70,11 +70,16 @@ export function calculateAggregate(
   scores: CalculatedScore[]
 ): { aggregate: number; subjects: string[] } {
   // Fixed subjects: Maths, English, Science, Social
-  const fixedSubjects = ['Mathematics', 'English Language', 'Science', 'Social Studies'];
+  const fixedSubjects = new Set(
+    ['Mathematics', 'English Language', 'Science', 'Social Studies']
+      .map(subject => subject.toLowerCase().replace(/[^a-z0-9]/g, '')),
+  );
   
-  const fixedScores = scores.filter(s => fixedSubjects.includes(s.subject));
+  const fixedScores = scores.filter(
+    s => fixedSubjects.has(s.subject.toLowerCase().replace(/[^a-z0-9]/g, '')),
+  );
   const otherScores = scores
-    .filter(s => !fixedSubjects.includes(s.subject))
+    .filter(s => !fixedSubjects.has(s.subject.toLowerCase().replace(/[^a-z0-9]/g, '')))
     .sort((a, b) => a.grade - b.grade)
     .slice(0, 2); // Best 2 additional subjects
 
