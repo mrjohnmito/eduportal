@@ -37,6 +37,21 @@ export function getClassTeacherRemark(totalScore: number): string {
   return 'Keep working hard!';
 }
 
+export function getPrimaryProficiencyRemark(overallScore: number): string {
+  const roundedScore = Math.round(overallScore);
+
+  if (roundedScore >= 80) return 'Advance';
+  if (roundedScore >= 75) return 'Proficient';
+  if (roundedScore >= 70) return 'Approaching Proficiency';
+  if (roundedScore >= 65) return 'Developing';
+  return 'Beginning';
+}
+
+export function isPrimaryReportCardClass(classKey: string): boolean {
+  const normalized = classKey.toLowerCase().replace(/[^a-z0-9]/g, '');
+  return /^basic[1-6]$/.test(normalized);
+}
+
 export function calculateScores(score: SubjectScore): CalculatedScore {
   const test1 = score.test1 ?? 0;
   const groupWork = score.groupWork ?? 0;

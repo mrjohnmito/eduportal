@@ -7,7 +7,7 @@ import { mapReportCardSettings } from '@/lib/reportCardSettings';
 import { supabase } from '@/integrations/supabase/client';
 import { fetchAllRows } from '@/lib/fetchAll';
 import { resolveStudentPhoto } from '@/lib/studentPhotos';
-import { calculateScores, calculatePositions, getPositionSuffix, calculateAggregate, getHeadteacherRemark, getClassTeacherRemark } from '@/lib/gradeUtils';
+import { calculateScores, calculatePositions, getPositionSuffix, calculateAggregate, getHeadteacherRemark, getClassTeacherRemark, getPrimaryProficiencyRemark, isPrimaryReportCardClass } from '@/lib/gradeUtils';
 import { SubjectScore, CalculatedScore, SUBJECTS } from '@/types/school';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -240,6 +240,7 @@ const BulkPDF: React.FC = () => {
 
       const selectedClassKey = normalizeClassKey(selectedClass);
       const includeAggregate = /^basic[789]$/.test(selectedClassKey);
+      const isPrimaryReportCard = isPrimaryReportCardClass(selectedClassKey);
       const classStudents = students.filter((s) => normalizeClassKey(s.classLevel) === selectedClassKey);
       if (classStudents.length === 0) {
         toast.error('No students found in this class');
@@ -428,7 +429,7 @@ const BulkPDF: React.FC = () => {
         drawField('Class', selectedClass, col1X, 1);
         drawField('Index No.', student.indexNumber || 'N/A', col1X, 2);
 
-        // Position with badge
+        // Class rank
         const posText = `${position}${getPositionSuffix(position)} out of ${totalStudents}`;
         doc.setFont('helvetica', 'bold');
         doc.setTextColor(100, 100, 100);
@@ -469,28 +470,46 @@ const BulkPDF: React.FC = () => {
         y += cardH + 4;
 
         // ===== SCORES TABLE =====
-        const tableHeaders = [
-          'Subject',
-          'Class\nScore (50%)',
-          'Exam\nScore (50%)',
-          'Overall\nTotal',
-          'Position',
-          'Grade',
-          'Remark',
-        ];
+        const tableHeaders = isPrimaryReportCard
+          ? [
+              'Subject',
+              'Class\nScore (50%)',
+              'Exam\nScore (50%)',
+              'Overall\nTotal',
+              'Position',
+              'Remark',
+            ]
+          : [
+              'Subject',
+              'Class\nScore (50%)',
+              'Exam\nScore (50%)',
+              'Overall\nTotal',
+              'Position',
+              'Grade',
+              'Remark',
+            ];
 
         const tableBody = calcScores.map(s => {
           const subjPos = subjectPositions.get(s.subject)?.get(student.id) || 0;
           const posStr = `${subjPos}${getPositionSuffix(subjPos)}`;
-          return [
-            s.subject,
-            s.caScore.toFixed(1),
-            s.examPercent.toFixed(1),
-            s.overallTotal.toFixed(1),
-            posStr,
-            String(s.grade),
-            s.remark,
-          ];
+          return isPrimaryReportCard
+            ? [
+                s.subject,
+                s.caScore.toFixed(1),
+                s.examPercent.toFixed(1),
+                s.overallTotal.toFixed(1),
+                posStr,
+                getPrimaryProficiencyRemark(s.overallTotal),
+              ]
+            : [
+                s.subject,
+                s.caScore.toFixed(1),
+                s.examPercent.toFixed(1),
+                s.overallTotal.toFixed(1),
+                posStr,
+                String(s.grade),
+                s.remark,
+              ];
         });
 
         autoTable(doc, {
@@ -520,25 +539,9 @@ const BulkPDF: React.FC = () => {
             3: { fillColor: [255, 237, 213] },
             4: { fillColor: [255, 237, 213] },
             5: { fillColor: [255, 237, 213] },
-            6: { fillColor: [255, 237, 213] },
           },
           alternateRowStyles: {
             fillColor: [245, 248, 255],
-          },
-          didParseCell: (data) => {
-            if (data.section === 'body' && data.column.index === 5) {
-              const grade = parseInt(data.cell.text[0]);
-              if (grade >= 1 && grade <= 3) {
-                data.cell.styles.textColor = [22, 163, 74];
-                data.cell.styles.fontStyle = 'bold';
-              } else if (grade >= 4 && grade <= 6) {
-                data.cell.styles.textColor = [180, 120, 0];
-                data.cell.styles.fontStyle = 'bold';
-              } else if (grade >= 7) {
-                data.cell.styles.textColor = [220, 38, 38];
-                data.cell.styles.fontStyle = 'bold';
-              }
-            }
           },
         });
 
