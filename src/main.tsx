@@ -15,6 +15,13 @@ const isPreviewHost =
   window.location.hostname.includes("id-preview--") ||
   window.location.hostname.includes("lovableproject.com");
 
+let refreshingAfterServiceWorkerUpdate = false;
+navigator.serviceWorker?.addEventListener("controllerchange", () => {
+  if (refreshingAfterServiceWorkerUpdate) return;
+  refreshingAfterServiceWorkerUpdate = true;
+  window.location.reload();
+});
+
 if (isPreviewHost || isInIframe) {
   navigator.serviceWorker?.getRegistrations().then((registrations) => {
     registrations.forEach((r) => r.unregister());

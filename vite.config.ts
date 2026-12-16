@@ -60,17 +60,6 @@ export default defineConfig(({ mode }) => ({
               networkTimeoutSeconds: 3,
             },
           },
-          {
-            urlPattern: /^https:\/\/.*\.supabase\.co\/.*/i,
-            handler: "NetworkFirst",
-            options: {
-              cacheName: "supabase-cache",
-              expiration: {
-                maxEntries: 50,
-                maxAgeSeconds: 60 * 60 * 24, // 24 hours
-              },
-            },
-          },
         ],
       },
     }),

@@ -28,6 +28,24 @@ const PRIMARY_LIGHT: [number, number, number] = [59, 130, 246];
 const EMERALD: [number, number, number] = [16, 185, 129];
 
 const normalizeClassKey = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, '');
+const normalizeSubjectKey = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+function deduplicateSubjectScores(scores: CalculatedScore[]): CalculatedScore[] {
+  const scoresBySubject = new Map<string, CalculatedScore>();
+
+  for (const score of scores) {
+    const subjectKey = normalizeSubjectKey(score.subject);
+    const existing = scoresBySubject.get(subjectKey);
+    if (!existing || score.overallTotal > existing.overallTotal) {
+      scoresBySubject.set(subjectKey, {
+        ...score,
+        subject: subjectKey === 'socialstudies' ? 'SOCIAL STUDIES' : score.subject,
+      });
+    }
+  }
+
+  return [...scoresBySubject.values()];
+}
 
 async function loadImage(url: string): Promise<string | null> {
   try {
@@ -221,6 +239,7 @@ const BulkPDF: React.FC = () => {
       const reportSettings = mapReportCardSettings(savedSettings, settings, selectedSchool);
 
       const selectedClassKey = normalizeClassKey(selectedClass);
+      const includeAggregate = /^basic[789]$/.test(selectedClassKey);
       const classStudents = students.filter((s) => normalizeClassKey(s.classLevel) === selectedClassKey);
       if (classStudents.length === 0) {
         toast.error('No students found in this class');
@@ -249,7 +268,7 @@ const BulkPDF: React.FC = () => {
 
       for (const student of classStudents) {
         const studentScores = scores.filter(s => s.studentId === student.id);
-        const calculated = studentScores.map(s => calculateScores(s));
+        const calculated = deduplicateSubjectScores(studentScores.map(s => calculateScores(s)));
         studentCalcScores.set(student.id, calculated);
         const total = calculated.reduce((sum, c) => sum + c.overallTotal, 0);
         studentTotals.push({ studentId: student.id, total });
@@ -266,7 +285,9 @@ const BulkPDF: React.FC = () => {
       for (const subject of allSubjects) {
         const subjectTotals: { studentId: string; total: number }[] = [];
         for (const student of classStudents) {
-          const calc = studentCalcScores.get(student.id)?.find(s => s.subject === subject);
+          const calc = studentCalcScores.get(student.id)?.find(
+            s => normalizeSubjectKey(s.subject) === normalizeSubjectKey(subject),
+          );
           subjectTotals.push({ studentId: student.id, total: calc?.overallTotal ?? 0 });
         }
         subjectPositions.set(subject, calculatePositions(subjectTotals));
@@ -292,7 +313,9 @@ const BulkPDF: React.FC = () => {
         const position = positions.get(student.id) || 0;
         const report = reportMap.get(student.id);
         const grandTotal = studentTotals.find(t => t.studentId === student.id)?.total || 0;
-        const aggregate = calcScores.length > 0 ? calculateAggregate(calcScores) : { aggregate: 0, subjects: [] };
+        const aggregate = includeAggregate && calcScores.length > 0
+          ? calculateAggregate(calcScores)
+          : null;
 
         // Load & pre-crop student photos
         let croppedColor: string | null = null;
@@ -534,15 +557,16 @@ const BulkPDF: React.FC = () => {
         doc.setTextColor(255, 255, 255);
         doc.text(`Grand Total: ${grandTotal.toFixed(1)}`, margin + 8, y + summaryH / 2 + 1);
 
-        // Aggregate badge
-        const aggText = `Aggregate: ${aggregate.aggregate}`;
-        const aggW = doc.getTextWidth(aggText) + 8;
-        doc.setFillColor(255, 255, 255);
-        doc.roundedRect(margin + contentW - aggW - 6, y + 2, aggW, summaryH - 4, 3, 3, 'F');
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(8);
-        doc.setTextColor(...PRIMARY);
-        doc.text(aggText, margin + contentW - aggW / 2 - 6, y + summaryH / 2 + 1, { align: 'center' });
+        if (aggregate) {
+          const aggText = `Aggregate: ${aggregate.aggregate}`;
+          const aggW = doc.getTextWidth(aggText) + 8;
+          doc.setFillColor(255, 255, 255);
+          doc.roundedRect(margin + contentW - aggW - 6, y + 2, aggW, summaryH - 4, 3, 3, 'F');
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(8);
+          doc.setTextColor(...PRIMARY);
+          doc.text(aggText, margin + contentW - aggW / 2 - 6, y + summaryH / 2 + 1, { align: 'center' });
+        }
 
         y += summaryH + 4;
 
