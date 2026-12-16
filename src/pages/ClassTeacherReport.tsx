@@ -51,7 +51,7 @@ const toClassLevel = (name: string) => name.toLowerCase().replace(/\s+/g, '');
 export default function ClassTeacherReport() {
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { settings, students, scores, user, loading: schoolLoading } = useSchool();
+  const { settings, students, scores, user } = useSchool();
   const { selectedSchool } = useSelectedSchool();
 
   const [loggedInTeacher, setLoggedInTeacher] = useState<{ id: string; name: string } | null>(null);
@@ -69,23 +69,6 @@ export default function ClassTeacherReport() {
   const [useCustomRemark, setUseCustomRemark] = useState(false);
   const [promotedTo, setPromotedTo] = useState<string>('');
   const [existingReportId, setExistingReportId] = useState<string | null>(null);
-
-  const getCurrentReportPeriod = async () => {
-    if (!selectedSchool) throw new Error('No school selected');
-
-    const { data, error } = await supabase
-      .from('school_settings')
-      .select('term, academic_year')
-      .eq('school_id', selectedSchool.id)
-      .maybeSingle();
-
-    if (error) throw error;
-
-    return {
-      term: data?.term || settings.term,
-      academicYear: data?.academic_year || settings.academicYear,
-    };
-  };
 
   useEffect(() => {
     const teacherId = user?.user_metadata?.teacher_id as string | undefined;
@@ -132,17 +115,15 @@ export default function ClassTeacherReport() {
   };
 
   const fetchExistingReport = async (studentId: string) => {
-    if (!loggedInTeacher || !selectedSchool) return;
+    if (!loggedInTeacher) return;
 
     try {
-      const reportPeriod = await getCurrentReportPeriod();
       const { data, error } = await supabase
         .from('class_teacher_reports')
         .select('*')
-        .eq('school_id', selectedSchool.id)
         .eq('student_id', studentId)
-        .eq('term', reportPeriod.term)
-        .eq('academic_year', reportPeriod.academicYear)
+        .eq('term', settings.term)
+        .eq('academic_year', settings.academicYear)
         .maybeSingle();
 
       if (error) throw error;
@@ -176,14 +157,6 @@ export default function ClassTeacherReport() {
 
   const handleSave = async () => {
     if (!selectedStudent || !loggedInTeacher) return;
-    if (!selectedSchool) {
-      toast({
-        title: 'School Not Selected',
-        description: 'Select a school before saving the report.',
-        variant: 'destructive',
-      });
-      return;
-    }
 
     const attendanceNum = parseInt(attendance) || 0;
     const maxDays = settings.totalSchoolDays || 64;
@@ -209,18 +182,17 @@ export default function ClassTeacherReport() {
     setSaving(true);
 
     try {
-      const reportPeriod = await getCurrentReportPeriod();
       const reportData: Omit<ClassTeacherReportData, 'id'> & { school_id?: string } = {
         student_id: selectedStudent.id,
         teacher_id: loggedInTeacher.id,
-        term: reportPeriod.term,
-        academic_year: reportPeriod.academicYear,
+        term: settings.term,
+        academic_year: settings.academicYear,
         attendance: attendanceNum,
         interest: interest,
         conduct: conduct,
         class_teacher_remark: useCustomRemark ? remark.trim() : null,
         promoted_to: promotedTo || null,
-        school_id: selectedSchool.id,
+        school_id: selectedSchool?.id,
       };
 
       if (existingReportId) {
@@ -291,7 +263,7 @@ export default function ClassTeacherReport() {
     );
   }
 
-  if (loading || schoolLoading) {
+  if (loading) {
     return (
       <MainLayout>
         <div className="container py-8">
